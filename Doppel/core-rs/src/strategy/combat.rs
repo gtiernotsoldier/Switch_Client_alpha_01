@@ -157,6 +157,12 @@ impl BlockArbiterState {
             self.filled += 1;
         }
     }
+
+    pub fn reset(&mut self) {
+        self.held.fill(false);
+        self.cursor = 0;
+        self.filled = 0;
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -256,6 +262,9 @@ impl Default for PredictorState {
 }
 
 impl PredictorState {
+    pub fn reset(&mut self) {
+        *self = PredictorState::default();
+    }
 }
 
 #[derive(Debug, Clone, Copy)]

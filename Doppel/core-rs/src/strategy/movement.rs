@@ -2,6 +2,7 @@
 
 use crate::geom::{java_max, to_radians};
 use crate::trig;
+use crate::model::Vec3;
 
 // ── SOCD ───────────────────────────────────────────────────────────────────
 
@@ -45,6 +46,10 @@ pub struct SocdResolver {
 }
 
 impl SocdResolver {
+    pub fn reset(&mut self) {
+        *self = SocdResolver::default();
+    }
+
     pub fn resolve(
         &mut self,
         forward: bool,
@@ -291,6 +296,11 @@ pub fn strafe_correct(input: StrafeInput, s: StrafeState) -> StrafeCorrection {
         before,
         after: best_score,
     }
+}
+
+/// Convenience: world position helper used by callers building `StrafeState`.
+pub fn bearing_to(from: Vec3, to: Vec3) -> f64 {
+    trig::atan2(to.z - from.z, to.x - from.x)
 }
 
 #[cfg(test)]

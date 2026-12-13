@@ -17,7 +17,11 @@
 //!    Widening an angle to f64 silently changes every `abs()` comparison.
 
 use crate::model::Vec3;
+use crate::rng::Pcg32;
 use crate::trig;
+
+/// Eye offset above the feet, as Minecraft defines it.
+pub const EYE_HEIGHT: f64 = 1.62;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Vec2 {
@@ -30,6 +34,7 @@ impl Vec2 {
         Vec2 { yaw, pitch }
     }
 
+    pub const ZERO: Vec2 = Vec2 { yaw: 0.0, pitch: 0.0 };
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -101,6 +106,15 @@ fn coerce_in(v: f64, lo: f64, hi: f64) -> f64 {
     }
 }
 
+#[inline]
+fn coerce_at_least(v: f64, lo: f64) -> f64 {
+    if v < lo {
+        lo
+    } else {
+        v
+    }
+}
+
 /// Normalize an angle to -180..180.
 pub fn normalize_angle(angle: f32) -> f32 {
     let mut n = angle % 360.0;
@@ -119,6 +133,65 @@ pub fn calculate_difference(current: Vec2, target: Vec2) -> Vec2 {
     let yaw_diff = normalize_angle(target.yaw - current.yaw);
     let pitch_diff = target.pitch - current.pitch;
     Vec2::new(yaw_diff, pitch_diff)
+}
+
+pub fn is_within_fov(diff: Vec2, horizontal_fov: f32, vertical_fov: f32) -> bool {
+    diff.yaw.abs() <= horizontal_fov / 2.0 && diff.pitch.abs() <= vertical_fov / 2.0
+}
+
+/// Spherical FOV: angle between the current aim direction and the direction to
+/// the target must be within `fov / 2`.
+pub fn is_within_fov_3d(origin: Vec3, aim: Vec2, target_point: Vec3, fov: f32) -> bool {
+    let to_target = Vec3::new(
+        target_point.x - origin.x,
+        target_point.y - origin.y,
+        target_point.z - origin.z,
+    );
+    let dist = to_target.length();
+    if dist < 1e-6 {
+        return true;
+    }
+    let dir = aim_to_direction(aim);
+    let cos_angle = coerce_in(dir.dot(&to_target) / dist, -1.0, 1.0);
+    let angle = to_degrees(trig::acos(cos_angle)) as f32;
+    angle <= fov / 2.0
+}
+
+pub fn interpolate(current: Vec2, target: Vec2, factor: f32) -> Vec2 {
+    let f = factor.clamp(0.0, 1.0);
+    Vec2::new(
+        current.yaw + (target.yaw - current.yaw) * f,
+        current.pitch + (target.pitch - current.pitch) * f,
+    )
+}
+
+pub fn interpolate_axes(current: Vec2, target: Vec2, yaw_factor: f32, pitch_factor: f32) -> Vec2 {
+    let yf = yaw_factor.clamp(0.0, 1.0);
+    let pf = pitch_factor.clamp(0.0, 1.0);
+    Vec2::new(
+        current.yaw + (target.yaw - current.yaw) * yf,
+        current.pitch + (target.pitch - current.pitch) * pf,
+    )
+}
+
+/// Aim rotation to unit direction. Minecraft convention: yaw 0 faces +Z
+/// (south), yaw 90 faces -X (west) — forward is `(-sin yaw, cos yaw)`, same
+/// as every movement module in this crate.
+pub fn aim_to_direction(aim: Vec2) -> Vec3 {
+    let yaw_rad = to_radians(aim.yaw as f64);
+    let pitch_rad = to_radians(aim.pitch as f64);
+    let cos_pitch = trig::cos(pitch_rad);
+    Vec3::new(
+        -trig::sin(yaw_rad) * cos_pitch,
+        -trig::sin(pitch_rad),
+        trig::cos(yaw_rad) * cos_pitch,
+    )
+}
+
+/// Horizontal unit direction for a yaw angle.
+pub fn yaw_to_direction(yaw: f32) -> Vec3 {
+    let rad = to_radians(yaw as f64);
+    Vec3::new(-trig::sin(rad), 0.0, trig::cos(rad))
 }
 
 /// Rotation from one world point to another.
@@ -154,6 +227,25 @@ pub fn step_scale(delta_yaw: f32, delta_pitch: f32, speed: i32, smoothness: f32)
     (step_degrees / magnitude).min(1.0)
 }
 
+/// Move at most `diff` degrees toward `target`, with the small dead zone that
+/// keeps the assist from micro-jittering at the edge.
+pub fn rot_move(target: f32, current: f32, diff: f32, rng: &mut Pcg32) -> f32 {
+    if diff <= 0.0 {
+        return current;
+    }
+    let delta = normalize_angle(target - current);
+    // `0.1f * nextFloat() + 0.1f` — one draw even when the delta is large,
+    // because the Kotlin evaluates the threshold before the comparison.
+    let threshold = 0.1f32 * rng.next_float() + 0.1;
+    if delta.abs() < threshold {
+        return current;
+    }
+    if delta.abs() <= diff {
+        return current + delta;
+    }
+    current + if delta < 0.0 { -diff } else { diff }
+}
+
 // ── hitbox geometry ────────────────────────────────────────────────────────
 
 pub fn hitbox_center(box_: &Hitbox) -> Vec3 {
@@ -175,6 +267,50 @@ pub fn hitbox_corners(box_: &Hitbox) -> [Vec3; 8] {
         Vec3::new(box_.max_x, box_.max_y, box_.min_z),
         Vec3::new(box_.max_x, box_.max_y, box_.max_z),
     ]
+}
+
+/// Entry parameter t of a ray into the AABB, slab method. `None` when missed.
+pub fn ray_aabb_entry(origin: Vec3, dir: Vec3, box_: &Hitbox) -> Option<f64> {
+    let mut tmin = f64::NEG_INFINITY;
+    let mut tmax = f64::INFINITY;
+
+    let axes = [
+        (origin.x, dir.x, box_.min_x, box_.max_x),
+        (origin.y, dir.y, box_.min_y, box_.max_y),
+        (origin.z, dir.z, box_.min_z, box_.max_z),
+    ];
+
+    for (o, d, lo, hi) in axes {
+        if d.abs() < 1e-8 {
+            if o < lo || o > hi {
+                return None;
+            }
+        } else {
+            let inv_d = 1.0 / d;
+            let mut t1 = (lo - o) * inv_d;
+            let mut t2 = (hi - o) * inv_d;
+            if t1 > t2 {
+                std::mem::swap(&mut t1, &mut t2);
+            }
+            if t1 > tmin {
+                tmin = t1;
+            }
+            if t2 < tmax {
+                tmax = t2;
+            }
+            if tmin > tmax {
+                return None;
+            }
+        }
+    }
+
+    if tmax < 0.0 {
+        None
+    } else if tmin < 0.0 {
+        Some(0.0)
+    } else {
+        Some(tmin)
+    }
 }
 
 pub fn ray_intersects_aabb(origin: Vec3, dir: Vec3, box_: &Hitbox) -> bool {
@@ -212,6 +348,40 @@ pub fn ray_intersects_aabb(origin: Vec3, dir: Vec3, box_: &Hitbox) -> bool {
     }
 
     tmax >= 0.0 && tmin <= tmax
+}
+
+pub fn is_inside_hitbox(player_pos: Vec3, current_aim: Vec2, hitbox: &Hitbox) -> bool {
+    let eye = Vec3::new(player_pos.x, player_pos.y + EYE_HEIGHT, player_pos.z);
+    let dir = aim_to_direction(current_aim);
+    ray_intersects_aabb(eye, dir, hitbox)
+}
+
+pub fn ray_hit_point(origin: Vec3, aim: Vec2, hitbox: &Hitbox) -> Option<Vec3> {
+    let dir = aim_to_direction(aim);
+    let t = ray_aabb_entry(origin, dir, hitbox)?;
+    Some(Vec3::new(
+        origin.x + dir.x * t,
+        origin.y + dir.y * t,
+        origin.z + dir.z * t,
+    ))
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct BoxEdgeTarget {
+    pub world: Vec3,
+    pub rotation: Vec2,
+}
+
+pub fn get_box_edge_target(origin: Vec3, aim: Vec2, hitbox: &Hitbox) -> Option<BoxEdgeTarget> {
+    let dir = aim_to_direction(aim);
+    if ray_aabb_entry(origin, dir, hitbox).is_some() {
+        return None; // already inside
+    }
+    let surface = closest_surface_point(origin, dir, hitbox);
+    Some(BoxEdgeTarget {
+        world: surface,
+        rotation: calculate_rotation(origin, surface),
+    })
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -284,6 +454,30 @@ pub fn multipoint_aim_point(
         center.y + (closest.y - center.y) * fy as f64,
         center.z + (closest.z - center.z) * fx as f64,
     )
+}
+
+/// Aim at the box centre, or a uniformly random point inside it.
+pub fn calculate_target_point(
+    player_pos: Vec3,
+    hitbox: &Hitbox,
+    lock_on_crosshair: bool,
+    rng: &mut Pcg32,
+) -> Vec2 {
+    let eye = Vec3::new(player_pos.x, player_pos.y + EYE_HEIGHT, player_pos.z);
+    let target = if lock_on_crosshair {
+        hitbox_center(hitbox)
+    } else {
+        Vec3::new(
+            random_in_range(hitbox.min_x, hitbox.max_x, rng),
+            random_in_range(hitbox.min_y, hitbox.max_y, rng),
+            random_in_range(hitbox.min_z, hitbox.max_z, rng),
+        )
+    };
+    calculate_rotation(eye, target)
+}
+
+fn random_in_range(min: f64, max: f64, rng: &mut Pcg32) -> f64 {
+    min + rng.next_double() * (max - min)
 }
 
 fn origin_coordinate(origin: Vec3, axis: usize) -> f64 {
@@ -359,6 +553,128 @@ fn closest_surface_point(origin: Vec3, dir: Vec3, box_: &Hitbox) -> Vec3 {
         }
     }
     best.unwrap_or_else(|| hitbox_center(box_))
+}
+
+/// Closest point on segment AB to a ray (origin + dir*t, t>=0).
+fn closest_point_on_segment_to_ray(a: Vec3, b: Vec3, ray_origin: Vec3, ray_dir: Vec3) -> Vec3 {
+    let seg = Vec3::new(b.x - a.x, b.y - a.y, b.z - a.z);
+    let seg_len_sq = seg.dot(&seg);
+    if seg_len_sq < 1e-12 {
+        return a;
+    }
+
+    let r = Vec3::new(ray_origin.x - a.x, ray_origin.y - a.y, ray_origin.z - a.z);
+    let a_dot_a = seg_len_sq;
+    let a_dot_b = seg.dot(&ray_dir);
+    let b_dot_b = ray_dir.dot(&ray_dir);
+    let a_dot_r = seg.dot(&r);
+    let b_dot_r = ray_dir.dot(&r);
+
+    let denom = a_dot_a * b_dot_b - a_dot_b * a_dot_b;
+    let mut s: f64;
+
+    if denom.abs() < 1e-12 {
+        s = 0.0;
+    } else {
+        s = (a_dot_r * b_dot_b - b_dot_r * a_dot_b) / denom;
+    }
+
+    s = coerce_in(s, 0.0, 1.0);
+
+    Vec3::new(a.x + seg.x * s, a.y + seg.y * s, a.z + seg.z * s)
+}
+
+// ── box edge (corner) aiming ───────────────────────────────────────────────
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Face {
+    MinX,
+    MaxX,
+    MinY,
+    MaxY,
+    MinZ,
+    MaxZ,
+}
+
+const ALL_FACES: [Face; 6] = [
+    Face::MinX,
+    Face::MaxX,
+    Face::MinY,
+    Face::MaxY,
+    Face::MinZ,
+    Face::MaxZ,
+];
+
+/// Corner indices match `hitbox_corners`.
+fn face_topology(face: Face) -> &'static [(usize, usize)] {
+    match face {
+        Face::MinX => &[(0, 1), (0, 2), (1, 3), (2, 3)],
+        Face::MaxX => &[(4, 5), (4, 6), (5, 7), (6, 7)],
+        Face::MinY => &[(0, 1), (0, 4), (1, 5), (4, 5)],
+        Face::MaxY => &[(2, 3), (2, 6), (3, 7), (6, 7)],
+        Face::MinZ => &[(0, 2), (0, 4), (2, 6), (4, 6)],
+        Face::MaxZ => &[(1, 3), (1, 5), (3, 7), (5, 7)],
+    }
+}
+
+fn visible_faces(eye: Vec3, hitbox: &Hitbox) -> Vec<Face> {
+    let mut faces = Vec::with_capacity(6);
+    let axes = [
+        (eye.x, hitbox.min_x, hitbox.max_x, Face::MinX, Face::MaxX),
+        (eye.y, hitbox.min_y, hitbox.max_y, Face::MinY, Face::MaxY),
+        (eye.z, hitbox.min_z, hitbox.max_z, Face::MinZ, Face::MaxZ),
+    ];
+    for (p, lo, hi, min_face, max_face) in axes {
+        if p < lo {
+            faces.push(min_face);
+        } else if p > hi {
+            faces.push(max_face);
+        } else {
+            // Inside the slab on this axis: the nearer face wins, and ties push
+            // both (the Kotlin uses `<=` on both sides).
+            let dist_min = (p - lo).abs();
+            let dist_max = (p - hi).abs();
+            if dist_min <= dist_max {
+                faces.push(min_face);
+            }
+            if dist_max <= dist_min {
+                faces.push(max_face);
+            }
+        }
+    }
+    if faces.is_empty() {
+        faces.extend_from_slice(&ALL_FACES);
+    }
+    faces
+}
+
+pub fn get_closest_box_edge(player_pos: Vec3, current_aim: Vec2, hitbox: &Hitbox) -> Vec2 {
+    let eye = Vec3::new(player_pos.x, player_pos.y + EYE_HEIGHT, player_pos.z);
+    let faces = visible_faces(eye, hitbox);
+    let corners = hitbox_corners(hitbox);
+    let aim_dir = aim_to_direction(current_aim);
+
+    let mut best_point: Option<Vec3> = None;
+    let mut best_angular = f64::MAX;
+
+    for face in faces {
+        for (i, j) in face_topology(face) {
+            let closest = closest_point_on_segment_to_ray(corners[*i], corners[*j], eye, aim_dir);
+            let rot = calculate_rotation(eye, closest);
+            let yaw_diff = normalize_angle(rot.yaw - current_aim.yaw).abs();
+            let pitch_diff = (rot.pitch - current_aim.pitch).abs();
+            let angular = (yaw_diff + pitch_diff) as f64;
+            if angular < best_angular {
+                best_angular = angular;
+                best_point = Some(closest);
+            }
+        }
+    }
+
+    match best_point {
+        Some(p) => calculate_rotation(eye, p),
+        None => current_aim,
+    }
 }
 
 #[cfg(test)]

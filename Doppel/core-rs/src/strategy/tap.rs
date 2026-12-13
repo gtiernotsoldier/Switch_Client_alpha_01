@@ -137,6 +137,10 @@ impl TapStateMachine {
         self.tap_end_nano = now_ns + (duration_ms as i64) * 1_000_000;
         self.phase = TapPhase::Tapping;
     }
+
+    pub fn reset(&mut self) {
+        self.phase = TapPhase::Idle;
+    }
 }
 
 #[cfg(test)]

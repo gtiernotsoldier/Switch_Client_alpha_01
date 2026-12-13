@@ -71,13 +71,6 @@ pub enum CritMode {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OnItemUse {
-    Wait,
-    Stop,
-    Ignore,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CooldownClickMode {
     Normal,
     Legit,
@@ -196,9 +189,6 @@ impl Default for ClickState {
 }
 
 impl ClickState {
-    pub fn reset(&mut self) {
-        *self = ClickState::default();
-    }
 }
 
 // ── 1.8 probabilistic ──────────────────────────────────────────────────────
@@ -348,7 +338,6 @@ pub enum CritPhase {
 
 #[derive(Debug, Clone, Copy)]
 pub struct CritState {
-    pub base: ClickState,
     pub crit_phase: CritPhase,
     pub cooldown_ready: bool,
     pub legit_delay_ticks: i32,
@@ -359,7 +348,6 @@ pub struct CritState {
 impl Default for CritState {
     fn default() -> Self {
         CritState {
-            base: ClickState::default(),
             crit_phase: CritPhase::Idle,
             cooldown_ready: false,
             legit_delay_ticks: 0,
@@ -370,9 +358,6 @@ impl Default for CritState {
 }
 
 impl CritState {
-    pub fn reset(&mut self) {
-        *self = CritState::default();
-    }
 }
 
 fn sample_legit_delay(rng: &mut Pcg32) -> i32 {

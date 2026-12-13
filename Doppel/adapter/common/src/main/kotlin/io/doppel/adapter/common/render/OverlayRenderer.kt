@@ -20,12 +20,9 @@ import io.doppel.contract.logging.CoreLogger
 object OverlayRenderer {
 
     private const val CORNER_RADIUS = 8f
-    private const val HUD_TITLE_BAR = 26
 
     /** Diagnostic — log HUD visibility issue once, not every frame. */
-    private var hudDiagLogged = false
     private var renderEntryDiagLogged = false
-    private var rowDrawErrLogged = false
 
     fun render(ctx: RenderContext) {
         val g = ctx.gl
@@ -98,23 +95,6 @@ object OverlayRenderer {
     //
     // HUD.position picks the LIST side ("Left" default); the brand pill always
     // takes the opposite top corner.
-
-    private const val VERSION_CHIP = "alpha"
-    private const val WORDMARK = "DOPPEL"
-    private const val ENTRANCE_MS = 350L
-    private const val ENTRANCE_SLIDE = 10f
-    private const val STAGGER_MS = 45L
-
-    /** Row entrance timestamps by module name (new rows slide in staggered). */
-    private val rowAppear = java.util.concurrent.ConcurrentHashMap<String, Long>()
-
-    /** Badge glass texture (downsample-blur capture target). */
-    private var badgeTexId: Int = -1
-    private var badgeTexAllocated = false
-    private var badgeBlurDisabled = false
-
-    /** Consecutive glass copy failures → texture name likely dead, regenerate. */
-    private var badgeCopyFails = 0
 
     // ── BridgeAssist (the bridging block count, Raven-bPLUS's SafeWalk readout) ──
 

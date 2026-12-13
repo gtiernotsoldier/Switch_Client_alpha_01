@@ -47,7 +47,6 @@ object CoreSupervisor {
     /** Dev/test only: spawn a local binary. The injector never sets this. */
     const val DEV_BINARY_PROPERTY = "doppel.core.path"
 
-    private const val HANDSHAKE_TIMEOUT_MS = 3_000L
     private const val BANNER_TIMEOUT_MS = 5_000L
 
     private var process: Process? = null

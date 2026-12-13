@@ -154,11 +154,6 @@ object Theme {
         return (a shl 24) or (argb and 0x00FFFFFF)
     }
 
-    /** Named brightness presets for the HUD. */
-    enum class Brightness(val factor: Float) {
-        DARKER(0.55f), DARK(0.75f), NORMAL(1.0f), BRIGHT(1.25f), BRIGHTER(1.5f)
-    }
-
     // ── HUD v3 (concept-faithful) color math ──
 
     /**

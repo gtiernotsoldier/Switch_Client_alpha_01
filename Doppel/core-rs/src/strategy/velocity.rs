@@ -56,15 +56,6 @@ impl State {
             brace_ticks_left: 0,
         }
     }
-
-    pub fn reset(&mut self) {
-        self.reduce_last_passed = false;
-        self.delay_queue.clear();
-        self.tick_counter = 0;
-        self.brace_last_passed = false;
-        self.brace_window = None;
-        self.brace_ticks_left = 0;
-    }
 }
 
 impl Default for State {

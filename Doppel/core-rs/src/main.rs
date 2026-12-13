@@ -17,8 +17,11 @@
 
 // The wire vocabulary is defined whole (every module id, every reason code,
 // every action) because it is a contract, not because this slice uses all of
-// it. Silencing dead_code here keeps the module complete for the next port
-// instead of inviting someone to delete the unused half and re-add it later.
+// it. The remaining dead_code warnings are exactly those contract items plus
+// snapshot fields that are decoded and carried but not read by every strategy
+// (removing a field would shift the wire layout). Silencing them here keeps the
+// module complete for the next port instead of inviting someone to delete the
+// unused half and re-add it later.
 #![allow(dead_code)]
 
 mod codec;

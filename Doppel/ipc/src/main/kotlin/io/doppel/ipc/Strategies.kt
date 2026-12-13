@@ -9,8 +9,6 @@ import io.doppel.contract.strategy.aim.AimStrategy
 import io.doppel.contract.strategy.click.ClickConfig
 import io.doppel.contract.strategy.click.ClickResult
 import io.doppel.contract.strategy.click.ClickStrategy
-import io.doppel.contract.strategy.click.CooldownClickConfig
-import io.doppel.contract.strategy.click.CritState
 
 /**
  * Process-wide handle on the core session.

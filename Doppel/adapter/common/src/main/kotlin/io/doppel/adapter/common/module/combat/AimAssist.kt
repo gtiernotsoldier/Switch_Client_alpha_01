@@ -35,7 +35,6 @@ object AimAssist : Module("AimAssist", Category.COMBAT) {
     }
 
     /** Player eye height — the same value the strategies add to the feet position. */
-    private const val EYE_HEIGHT = 1.62f
 
     // ========== Configuration (Delegated Properties) ==========
     // Range settings (3D distance, blocks)

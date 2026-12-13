@@ -2,7 +2,6 @@ package io.doppel.contract.strategy.aim
 
 import io.doppel.contract.strategy.Strategy
 import io.doppel.contract.strategy.StrategyContext
-import io.doppel.contract.util.Vec2
 
 /**
  * Strategy for computing aim-assist rotations.

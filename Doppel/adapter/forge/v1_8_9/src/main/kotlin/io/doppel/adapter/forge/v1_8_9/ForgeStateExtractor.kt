@@ -15,10 +15,8 @@ import io.doppel.adapter.common.mapping.MappingContext
 object ForgeStateExtractor : IStateExtractor {
 
     // Lazy class references (runtime only — no compile-time MC dependency)
-    private val entityClass by lazy { Class.forName("net.minecraft.entity.Entity") }
     private val entityLivingBaseClass by lazy { Class.forName("net.minecraft.entity.EntityLivingBase") }
     private val entityPlayerClass by lazy { Class.forName("net.minecraft.entity.player.EntityPlayer") }
-    private val entityPlayerSPClass by lazy { Class.forName("net.minecraft.client.entity.EntityPlayerSP") }
     private val itemSwordClass by lazy { Class.forName("net.minecraft.item.ItemSword") }
     private val itemAxeClass by lazy { Class.forName("net.minecraft.item.ItemAxe") }
     private val mouseClass by lazy { Class.forName("org.lwjgl.input.Mouse") }
@@ -28,9 +26,6 @@ object ForgeStateExtractor : IStateExtractor {
     }
     private val movingObjectTypeClass by lazy {
         Class.forName("net.minecraft.util.MovingObjectPosition\$MovingObjectType")
-    }
-    private val movingObjectTypeBlock by lazy {
-        movingObjectTypeClass.enumConstants.firstOrNull { it.toString() == "BLOCK" }
     }
     private val movingObjectTypeEntity by lazy {
         movingObjectTypeClass.enumConstants.firstOrNull { it.toString() == "ENTITY" }

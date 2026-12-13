@@ -5,7 +5,6 @@ import io.doppel.core.strategy.movement.SocdResolver
 import io.doppel.core.strategy.movement.StopTap
 import io.doppel.core.strategy.movement.StrafeCorrector
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 

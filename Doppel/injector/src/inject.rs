@@ -77,7 +77,6 @@ const MEM_RESERVE: u32 = 0x2000;
 const MEM_RELEASE: u32 = 0x8000;
 const PAGE_READWRITE: u32 = 0x04;
 const WAIT_OBJECT_0: u32 = 0x00000000;
-const WAIT_TIMEOUT: u32 = 0x00000102;
 /// CreateEventA sets this when the named object already existed — for our done
 /// event that means a previous payload is still resident in the target.
 const ERROR_ALREADY_EXISTS: u32 = 183;

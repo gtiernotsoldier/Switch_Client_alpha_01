@@ -1,6 +1,5 @@
 package io.doppel.contract.model
 
-import io.doppel.contract.util.Vec3
 
 /**
  * Combat context snapshot containing relationship data between player and target.

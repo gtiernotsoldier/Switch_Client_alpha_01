@@ -59,8 +59,6 @@ object ForgeBootstrap {
     private val mouseGetDX by lazy { mouseClass.getMethod("getDX") }
     private val mouseGetDY by lazy { mouseClass.getMethod("getDY") }
     private val mouseIsButtonDown by lazy { mouseClass.getMethod("isButtonDown", Int::class.javaPrimitiveType) }
-    private val blocksClass by lazy { Class.forName("net.minecraft.init.Blocks") }
-    private val blocksAir by lazy { try { blocksClass.getField("AIR").get(null) } catch (_: Exception) { null } }
 
     // Cached field refs for tick
     private val keybindingPressedField by lazy { MappingContext.getField("forge:keybinding_pressed") }

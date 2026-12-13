@@ -8,7 +8,6 @@ import io.doppel.contract.strategy.aim.AimConfig
 import io.doppel.contract.strategy.aim.AimInput
 import io.doppel.contract.strategy.aim.AimResult
 import io.doppel.contract.strategy.aim.AimStrategy
-import io.doppel.contract.util.Vec3
 import io.doppel.ipc.CoreLink
 import io.doppel.ipc.CoreSupervisor
 import io.doppel.ipc.Strategies

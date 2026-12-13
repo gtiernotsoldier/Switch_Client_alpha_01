@@ -53,7 +53,6 @@ pub trait Reporter: Send + Sync {
 pub struct Outcome {
     pub pid: u32,
     pub version: String,
-    pub platform: String,
     /// WebUI panel URL broadcast by the agent, when it arrived in time.
     pub panel_url: Option<String>,
     pub panel_token: String,
@@ -211,7 +210,6 @@ pub fn run(target_pid: Option<u32>, rep: &dyn Reporter) -> Result<Outcome, FlowE
     Ok(Outcome {
         pid: mc.pid,
         version: info.version,
-        platform: info.platform,
         panel_url,
         panel_token,
     })

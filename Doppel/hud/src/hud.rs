@@ -466,7 +466,6 @@ pub struct Metrics {
     /// value chip's gap, and the status pill's leading zone (pad, tile, gap).
     pub spine_card_radius: f32,
     pub spine_pad_x: f32,
-    pub spine_pad_y: f32,
     pub spine_w: f32,
     pub spine_tag_gap: f32,
     pub spine_wm_pad_x: f32,
@@ -487,6 +486,9 @@ pub struct Metrics {
 
 impl Metrics {
     /// The source's numbers, multiplied by `scale`, with the reference's own row gap.
+    /// Test-only: the painter always goes through `with_line_spacing` with the
+    /// user's actual multiplier.
+    #[cfg(test)]
     pub fn new(mode: Mode, scale: f32) -> Metrics {
         Metrics::with_line_spacing(mode, scale, 1.0)
     }
@@ -553,7 +555,6 @@ impl Metrics {
             modern_pad_y: MODERN_PAD_Y * s,
             spine_card_radius: SPINE_CARD_RADIUS * s,
             spine_pad_x: SPINE_PAD_X * s,
-            spine_pad_y: SPINE_PAD_Y * s,
             spine_w: SPINE_W * s,
             spine_tag_gap: SPINE_TAG_GAP * s,
             spine_wm_pad_x: SPINE_WM_PAD_X * s,

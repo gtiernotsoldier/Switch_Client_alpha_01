@@ -2,7 +2,6 @@ package io.doppel.core.safety
 
 import io.doppel.contract.logging.CoreLogger
 import io.doppel.contract.logging.ReplayLogger
-import io.doppel.contract.model.ModuleMovementSample
 import io.doppel.contract.model.SetbackEvent
 import io.doppel.contract.model.SetbackVerdict
 import io.doppel.contract.util.Vec3

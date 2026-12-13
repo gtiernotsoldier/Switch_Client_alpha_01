@@ -41,7 +41,6 @@ object ForgeEventBridge : IEventBridge {
     private val s27PacketClass by lazy { Class.forName("net.minecraft.network.play.server.S27PacketExplosion") }
     private val itemArmorClass by lazy { Class.forName("net.minecraft.item.ItemArmor") }
     private val armorMaterialClass by lazy { Class.forName("net.minecraft.item.ItemArmor\$ArmorMaterial") }
-    private val clothMaterial by lazy { armorMaterialClass.enumConstants.firstOrNull { it.toString() == "CLOTH" } }
 
     // — packet classes
     /** Diagnostic counter for AutoTool's slot resolution (see the handler below). */
@@ -49,20 +48,10 @@ object ForgeEventBridge : IEventBridge {
 
     private val c02PacketUseEntityClass by lazy { Class.forName("net.minecraft.network.play.client.C02PacketUseEntity") }
     private val c02ActionClass by lazy { Class.forName("net.minecraft.network.play.client.C02PacketUseEntity\$Action") }
-    private val attackAction by lazy { c02ActionClass.enumConstants.firstOrNull { it.toString() == "ATTACK" } }
-    private val c02AttackConstructor by lazy {
-        c02PacketUseEntityClass.getConstructor(
-            Class.forName("net.minecraft.entity.Entity"),
-            c02ActionClass
-        )
-    }
-
     private val c0bPacketClass by lazy { Class.forName("net.minecraft.network.play.client.C0BPacketEntityAction") }
     private val c0bActionClass by lazy { Class.forName("net.minecraft.network.play.client.C0BPacketEntityAction\$Action") }
     private val stopSprintingAction by lazy { c0bActionClass.enumConstants.firstOrNull { it.toString() == "STOP_SPRINTING" } }
     private val startSprintingAction by lazy { c0bActionClass.enumConstants.firstOrNull { it.toString() == "START_SPRINTING" } }
-    private val startSneakingAction by lazy { c0bActionClass.enumConstants.firstOrNull { it.toString() == "START_SNEAKING" } }
-    private val stopSneakingAction by lazy { c0bActionClass.enumConstants.firstOrNull { it.toString() == "STOP_SNEAKING" } }
     private val c0bConstructor by lazy {
         c0bPacketClass.getConstructor(
             Class.forName("net.minecraft.entity.Entity"),
@@ -118,7 +107,6 @@ object ForgeEventBridge : IEventBridge {
 
     // — cached mapping fields (avoid repeated getField lookups)
     private val keybindingPressedField by lazy { MappingContext.getField("forge:keybinding_pressed") }
-    private val keybindingPressTimeField by lazy { MappingContext.getField("forge:keybinding_pressTime") }
     // LWJGL Mouse.buttons static ByteBuffer — writing it makes Mouse.isButtonDown(0) return
     // true, so keystrokes HUDs that read the physical mouse state see our synthetic click.
     private val mouseButtonsField by lazy {

@@ -107,7 +107,6 @@ extern "system" {
         n_size: usize,
         lp_number_of_bytes_read: *mut usize,
     ) -> i32;
-    fn GetLastError() -> u32;
 }
 
 #[link(name = "psapi")]

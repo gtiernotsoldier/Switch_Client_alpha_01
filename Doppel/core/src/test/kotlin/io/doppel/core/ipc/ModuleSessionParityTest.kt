@@ -3,7 +3,6 @@ package io.doppel.core.ipc
 import io.doppel.contract.model.Hitbox
 import io.doppel.contract.model.PlayerState
 import io.doppel.contract.model.TargetState
-import io.doppel.contract.option.AimMode
 import io.doppel.contract.strategy.aim.AimConfig
 import io.doppel.contract.strategy.aim.AimResult
 import io.doppel.contract.strategy.aim.AimStrategy

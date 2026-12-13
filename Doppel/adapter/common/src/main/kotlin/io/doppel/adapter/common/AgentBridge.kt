@@ -2,8 +2,6 @@ package io.doppel.adapter.common
 
 import io.doppel.adapter.common.module.ModuleRegistry
 import io.doppel.adapter.common.module.Module
-import java.io.PrintWriter
-import java.io.StringWriter
 
 /**
  * Bridge between Agent.java (Java 8, DLL injection entry) and the common module layer.
@@ -81,12 +79,6 @@ object AgentBridge {
 
     private fun logErr(msg: String) {
         try { System.err.println("[AgentBridge] $msg") } catch (_: Exception) {}
-    }
-
-    private fun stackTrace(e: Throwable): String {
-        val sw = StringWriter()
-        e.printStackTrace(PrintWriter(sw))
-        return sw.toString()
     }
 
     /**

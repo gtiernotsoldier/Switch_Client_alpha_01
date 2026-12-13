@@ -13,7 +13,6 @@ import io.doppel.contract.logging.CoreLogger
 import java.net.InetSocketAddress
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
-import java.util.Base64
 import java.util.concurrent.Executors
 
 /**

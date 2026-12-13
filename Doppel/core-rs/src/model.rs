@@ -10,9 +10,6 @@ pub const F_MOVING: u16 = 1 << 1;
 pub const F_MOVING_FORWARD: u16 = 1 << 2;
 pub const F_SPRINTING: u16 = 1 << 3;
 pub const F_LOOKING_AT_TARGET: u16 = 1 << 4;
-pub const F_BLOCKING: u16 = 1 << 5;
-pub const F_USING_ITEM: u16 = 1 << 6;
-pub const F_SNEAKING: u16 = 1 << 7;
 pub const F_ATTACK_KEY_DOWN: u16 = 1 << 8;
 pub const F_MINING: u16 = 1 << 9;
 
@@ -50,18 +47,6 @@ impl Vec3 {
 
     pub fn length(&self) -> f64 {
         (self.x * self.x + self.y * self.y + self.z * self.z).sqrt()
-    }
-
-    pub fn dot(&self, o: &Vec3) -> f64 {
-        self.x * o.x + self.y * o.y + self.z * o.z
-    }
-
-    pub fn cross(&self, o: &Vec3) -> Vec3 {
-        Vec3::new(
-            self.y * o.z - self.z * o.y,
-            self.z * o.x - self.x * o.z,
-            self.x * o.y - self.y * o.x,
-        )
     }
 
     pub fn normalize(&self) -> Vec3 {
@@ -116,15 +101,6 @@ impl PlayerState {
     pub fn is_looking_at_target(&self) -> bool {
         self.bit(F_LOOKING_AT_TARGET)
     }
-    pub fn is_blocking(&self) -> bool {
-        self.bit(F_BLOCKING)
-    }
-    pub fn is_using_item(&self) -> bool {
-        self.bit(F_USING_ITEM)
-    }
-    pub fn is_sneaking(&self) -> bool {
-        self.bit(F_SNEAKING)
-    }
     pub fn is_attack_key_down(&self) -> bool {
         self.bit(F_ATTACK_KEY_DOWN)
     }
@@ -152,13 +128,6 @@ pub struct TargetState {
 }
 
 impl TargetState {
-    /// Hitbox a player-shaped entity occupies at `position`, before the adapter
-    /// replaces it with the exact box. Purely a fallback for paths that have no
-    /// box on the wire yet.
-    pub fn with_default_hitbox(mut self) -> TargetState {
-        self.hitbox = crate::geom::Hitbox::around(self.position, 0.3, 1.8);
-        self
-    }
 }
 
 /// Mirrors `TriggerOptions` — same fields, same defaults.
@@ -380,17 +349,7 @@ pub struct SetbackEvent {
 }
 
 impl SetbackEvent {
-    pub fn displacement(&self) -> Vec3 {
-        Vec3::new(
-            self.position_before.x - self.position_after.x,
-            self.position_before.y - self.position_after.y,
-            self.position_before.z - self.position_after.z,
-        )
-    }
 
-    pub fn displacement_magnitude(&self) -> f64 {
-        self.displacement().length()
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

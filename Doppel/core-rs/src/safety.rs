@@ -46,35 +46,12 @@ impl SetbackTracker {
         }
     }
 
-    pub fn get_blame_count(&self, module: &str) -> i32 {
-        self.blame_counts
-            .iter()
-            .find(|(m, _)| m == module)
-            .map(|(_, c)| *c)
-            .unwrap_or(0)
-    }
-
     pub fn total_setbacks(&self) -> i32 {
         self.total_setbacks
     }
 
     pub fn is_circuit_broken(&self) -> bool {
         self.circuit_broken
-    }
-
-    pub fn circuit_broken_module(&self) -> Option<&str> {
-        self.circuit_broken_module.as_deref()
-    }
-
-    pub fn blame_counts(&self) -> &[(String, i32)] {
-        &self.blame_counts
-    }
-
-    pub fn reset(&mut self) {
-        self.total_setbacks = 0;
-        self.blame_counts.clear();
-        self.circuit_broken = false;
-        self.circuit_broken_module = None;
     }
 
     pub fn record_setback(&mut self, event: &SetbackEvent) -> SetbackVerdict {
@@ -179,9 +156,6 @@ impl Default for FailureCounter {
 }
 
 impl FailureCounter {
-    pub fn max_failures(&self) -> i32 {
-        self.max_failures
-    }
 
     /// Returns the new consecutive count.
     pub fn record_failure(&mut self, module: &str) -> i32 {
@@ -215,9 +189,6 @@ impl FailureCounter {
         c >= 1 && c < self.max_failures
     }
 
-    pub fn reset_all(&mut self) {
-        self.counts.clear();
-    }
 }
 
 /// Convenience constructor kept next to the tracker so callers do not have to

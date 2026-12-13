@@ -1475,17 +1475,8 @@ object EventBridge {
     private const val DEAD_YAW = 0.2f
     private const val DEAD_PITCH = 0.1f
 
-    /**
-     * Soft-landing scale (degrees): at this combined angular gap the assist is at full strength;
-     * closer than that it relaxes down to [SOFT_MIN] so it doesn't hard-lock the crosshair.
-     */
-    private const val HARD_LOCK_ANGLE = 12f
     /** Soft-est pull strength it can drop to near the target (0..1). */
     private const val SOFT_MIN = 0.3f
-
-    /** Second-order critically-damped natural frequency (per frame) for the SelfAdaptive path.
-     *  Higher = faster/snappier, lower = softer/slower. */
-    private const val AIM_OMEGA = 0.4f
 
     /** Mouse pixels/frame above which the assist fully yields to the player (they are turning). */
     private const val YIELD_PIXELS = 120f
